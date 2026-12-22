@@ -1,0 +1,151 @@
+name: Build Switch NRO
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (major.minor.patch, e.g. 0.3.8)"
+        required: true
+        type: string
+      publish_release:
+        description: "Publish GitHub release with horizon.nro, .sha256, and release.json"
+        default: true
+        type: boolean
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+env:
+  BEVY_HORIZON_REV: 989c23af6580bb5d73e9dddcfec955e5ce2e97eb
+  TOOLCHAIN_IMAGE: horizon-switch-toolchain:ci
+
+jobs:
+  build-switch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version & tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            ver="${{ github.event.inputs.version }}"
+          else
+            ver="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "tag=v$ver" >> "$GITHUB_OUTPUT"
+          echo "rev=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout pinned bevy-horizon
+        run: |
+          git clone --quiet https://github.com/JohnUzoka/bevy-horizon /tmp/bevy-horizon
+          git -C /tmp/bevy-horizon checkout --quiet "$BEVY_HORIZON_REV"
+
+      - name: Download prebuilt deko3d/uam libraries
+        run: |
+          mkdir -p /tmp/deko3d-lib
+          curl -fsSL "https://github.com/${{ github.repository }}/releases/download/toolchain-libs/deko3d-libs.tar.gz" -o /tmp/deko3d-libs.tar.gz
+          tar -xzf /tmp/deko3d-libs.tar.gz -C /tmp/deko3d-lib
+          ls -lh /tmp/deko3d-lib
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Switch toolchain Docker image (cached)
+        uses: docker/build-push-action@v6
+        with:
+          context: /tmp/bevy-horizon
+          file: /tmp/bevy-horizon/Containerfile
+          load: true
+          tags: ${{ env.TOOLCHAIN_IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Cache Cargo registry & Switch target
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/bh-cargo-registry
+            target/aarch64-nintendo-horizon
+          key: switch-cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'packaging/switch/horizon-patches.toml') }}
+          restore-keys: |
+            switch-cargo-${{ runner.os }}-
+
+      - name: Compile and pack horizon.nro
+        run: |
+          mkdir -p /tmp/out /tmp/bh-cargo-registry
+          docker run --rm --ulimit core=0 \
+            -v "$PWD:/src/horizon" \
+            -v "/tmp/bevy-horizon:/src/bevy-horizon:ro" \
+            -v "/tmp/deko3d-lib:/src/gpu-lib:ro" \
+            -v "/tmp/bh-cargo-registry:/usr/local/cargo/registry" \
+            -v "/tmp/out:/out" \
+            -w /src/horizon \
+            -e BEVY_HORIZON_UAM_LIB=/src/gpu-lib \
+            -e CARGO_HTTP_MULTIPLEXING=false \
+            -e FEATURES=audio,controllers,horizon-extras,deko3d \
+            -e JOBS=4 \
+            -e OUT_NAME=horizon.nro \
+            -e HORIZON_GAME_BUILD_ID="${{ steps.meta.outputs.rev }}" \
+            -e HORIZON_SWITCH_VERSION="${{ steps.meta.outputs.version }}" \
+            -e HX_NRO_ICON=/src/horizon/packaging/switch/icon.jpg \
+            -e HX_NACP_VERSION="${{ steps.meta.outputs.version }}-22mods" \
+            "$TOOLCHAIN_IMAGE" \
+            sh -eu -c '
+              cfg="--config /src/bevy-horizon/.cargo/config.toml --config /src/horizon/packaging/switch/horizon-patches.toml"
+              std_lib="$(rustc --print sysroot)/lib/rustlib/src/rust/library"
+              cargo update $cfg -p libc --manifest-path "$std_lib/Cargo.toml"
+              if grep -A2 "^name = \"libc\"" "$std_lib/Cargo.lock" | grep -q "^source = "; then
+                echo "error: std would build against crates.io libc" >&2
+                exit 1
+              fi
+              cargo build --release -j "$JOBS" \
+                -Z build-std=core,alloc,std,panic_abort -Z json-target-spec \
+                --target /src/bevy-horizon/aarch64-nintendo-horizon.json \
+                $cfg --config "patch.crates-io.if-addrs.path=\"/src/horizon/packaging/switch/stubs/if-addrs\"" \
+                -p horizon-game --bin horizon-client --no-default-features --features "$FEATURES"
+              tr -d "\r" < packaging/switch/pack.sh > /tmp/pack.sh
+              sh /tmp/pack.sh target/aarch64-nintendo-horizon/release/horizon-client "/out/$OUT_NAME"
+            '
+          cd /tmp/out
+          sha256sum horizon.nro > horizon.nro.sha256
+          cat > release.json <<EOF
+          {
+            "schema": 2,
+            "target": "switch",
+            "repository": "${{ github.repository }}",
+            "version": "${{ steps.meta.outputs.version }}",
+            "tag": "${{ steps.meta.outputs.tag }}",
+            "revision": "${{ steps.meta.outputs.rev }}"
+          }
+          EOF
+          ls -lh horizon.nro horizon.nro.sha256 release.json
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: horizon-switch-${{ steps.meta.outputs.tag }}
+          path: |
+            /tmp/out/horizon.nro
+            /tmp/out/horizon.nro.sha256
+            /tmp/out/release.json
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || github.event.inputs.publish_release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Horizon NX ${{ steps.meta.outputs.tag }} (deko3d + 22 Mods)
+          files: |
+            /tmp/out/horizon.nro
+            /tmp/out/horizon.nro.sha256
+            /tmp/out/release.json
+          body: |
+            Automated Switch build with deko3d, 22 static client/QoL mods, customizable `HORIZON_UPDATE_REPO`, and customizable `HORIZON_ZOOM_BUTTON` (via `env.txt`).
+            Built from commit `${{ steps.meta.outputs.rev }}`.

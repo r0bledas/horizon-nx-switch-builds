@@ -1,0 +1,16 @@
+[package]
+# Create Reborn 0.1.0 — clean-room rewrite of the kinetic core mechanics.
+# Upstream Create 6.0.10 code is MIT, its assets All Rights Reserved; every
+# asset here is regenerated (tools/gen_assets.py) and the port ships under the
+# NEW id create_reborn, never `create`.
+name = "create_reborn"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Create Reborn for Horizon: the kinetic core (motor, shaft, cogwheel mesh)"
+publish = false
+
+[dependencies]
+# The pinned SDK's API crate, fetched into .horizon/sdk/ by any `cargo horizon-mod` command.
+# R9: this is the only dependency; no [workspace], no build script, no packed Cargo.lock.
+horizon-mod-api = { path = "../../../crates/horizon-mod-api" }

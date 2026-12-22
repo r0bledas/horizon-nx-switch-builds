@@ -1,0 +1,13 @@
+[package]
+name = "bobby-horizon"
+authors = ["zClut"]
+license = "LGPL-3.0-or-later"
+repository = "https://github.com/zclut/bobby-horizon"
+version = "0.1.2"
+edition = "2024"
+
+[dependencies]
+# The pinned SDK's API crate, fetched into .horizon/sdk/ by any `cargo horizon-mod` command.
+# This path form is the only one the tool and the launcher accept (E_SDK_SOURCE otherwise).
+# Any other registry dependency must be pinned with `horizon-launcher native-lock .`.
+horizon-mod-api = { path = "../../../crates/horizon-mod-api" }

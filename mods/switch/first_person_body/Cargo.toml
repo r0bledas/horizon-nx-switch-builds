@@ -1,0 +1,12 @@
+[package]
+name = "mod-first-person-body"
+version = "3.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "First Person Body for Horizon: see your own body in first person."
+
+[dependencies]
+# The pinned SDK's API crate, fetched into .horizon/sdk/ by any `cargo horizon-mod` command (the
+# launcher builds against its own copy of the same build).
+horizon-mod-api = { path = "../../../crates/horizon-mod-api" }

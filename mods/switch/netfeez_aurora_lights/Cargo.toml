@@ -1,0 +1,7 @@
+[package]
+name = "mod-aurora-lights"
+version = "0.1.5"
+edition = "2024"
+
+[dependencies]
+horizon-mod-api = { path = "../../../crates/horizon-mod-api" }

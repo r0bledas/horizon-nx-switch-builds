@@ -1,0 +1,9 @@
+[package]
+name = "horizon-jei"
+version = "0.10.12"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[dependencies]
+horizon-mod-api = { path = "../../../crates/horizon-mod-api" }

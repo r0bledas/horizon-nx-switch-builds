@@ -1,0 +1,10 @@
+[package]
+name = "fallingleaves"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Port of Falling Leaves 1.17.1 (MIT) to Horizon 26.3 at pin 7ec3f5b: client falling-leaf particles from leaf blocks, slice 1."
+publish = false
+
+[dependencies]
+horizon-mod-api = { path = "../../../crates/horizon-mod-api" }

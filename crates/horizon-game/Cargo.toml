@@ -1,0 +1,75 @@
+[package]
+name = "horizon-game"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "The game as the platform runs it: the engine's entry with the platform's parts registered, for an executable to start (docs/layers.md)"
+
+[dependencies]
+horizon-guest-stack = { path = "../horizon-guest-stack" }
+horizon-client = { path = "../horizon-client", default-features = false }
+horizon-mod-package = { path = "../horizon-mod-package", default-features = false, features = ["index"] }
+
+horizon-mod-host = { path = "../horizon-mod-host", default-features = false }
+
+[target.'cfg(target_os = "horizon")'.dependencies]
+horizon-nx = { path = "../horizon-nx" }
+mod-zoom = { path = "../../mods/switch/zoom" }
+mod-fps-overlay = { path = "../../mods/switch/fps-overlay" }
+mod-coords-hud = { path = "../../mods/switch/coords-hud" }
+mod-keystrokes = { path = "../../mods/switch/keystrokes" }
+mod-accurate_placement = { path = "../../mods/switch/accurate_placement" }
+horizon-ambientsounds = { path = "../../mods/switch/ambientsounds" }
+mod-appleskin = { path = "../../mods/switch/appleskin_plus" }
+bobby-horizon = { path = "../../mods/switch/bobby_horizon" }
+bridgingmod = { path = "../../mods/switch/bridgingmod" }
+mod-clickthrough = { path = "../../mods/switch/clickthrough" }
+mod-crystal_visuals = { path = "../../mods/switch/crystal_visuals" }
+mod-eternity_world_map = { path = "../../mods/switch/eternity_world_map" }
+mod-fastleafdecay = { path = "../../mods/switch/fastleafdecay" }
+mod-flair = { path = "../../mods/switch/flair" }
+mod-fluxxy-pvp = { path = "../../mods/switch/fluxxy_pvp" }
+mod-freecam_plus = { path = "../../mods/switch/freecam_plus" }
+mod-jade_horizon = { path = "../../mods/switch/jade_horizon" }
+horizon-jei = { path = "../../mods/switch/jei_hzn" }
+mod-aurora-lights = { path = "../../mods/switch/netfeez_aurora_lights" }
+mod-skins_3d = { path = "../../mods/switch/skins_3d" }
+mod-sound-physics-remastered = { path = "../../mods/switch/sound_physics_remastered" }
+mod-universal_viewer = { path = "../../mods/switch/universal_viewer" }
+
+[lints]
+workspace = true
+
+# The binary holds no tests (the library does): `cargo test` builds no empty test harness for it, which linked the
+# whole crate again. It still builds for integration tests (CARGO_BIN_EXE_*) and clippy --all-targets.
+[[bin]]
+name = "horizon-client"
+path = "src/main.rs"
+test = false
+
+[features]
+# horizon-client/client-lib-default: one build of the game whether or not horizon-client-lib is also named.
+default = ["audio", "controllers", "horizon-extras", "horizon-client/client-lib-default"]
+audio = ["horizon-client/audio"]
+controllers = ["horizon-client/controllers"]
+horizon-extras = ["horizon-client/horizon-extras"]
+testing = ["horizon-client/testing"]
+friends = ["horizon-client/friends"]
+rng-trace = ["horizon-client/rng-trace"]
+system-allocator = ["horizon-client/system-allocator"]
+alloc-census = ["horizon-client/alloc-census"]
+alloc-count = ["horizon-client/alloc-count"]
+windows-mimalloc = ["horizon-client/windows-mimalloc"]
+windows-segment-heap = ["horizon-client/windows-segment-heap"]
+nx-allocator = ["horizon-client/nx-allocator"]
+deko3d = ["horizon-client/deko3d"]
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+horizon-protocol = { path = "../horizon-protocol" }
+tempfile = "3"
+horizon-core = { path = "../horizon-core" }
+serde_json = "1"

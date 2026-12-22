@@ -1,0 +1,9 @@
+[package]
+name = "mod-skins_3d"
+version = "2.0.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+horizon-mod-api = { path = "../../../crates/horizon-mod-api" }

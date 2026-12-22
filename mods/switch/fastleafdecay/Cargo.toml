@@ -1,0 +1,10 @@
+[package]
+name = "mod-fastleafdecay"
+# Cargo's version is not the mod's: that is horizon-mod.toml's.
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# The pinned SDK's API crate, in .horizon/sdk/ (the launcher builds against its own copy of the
+# same build). No other dependency: the mod uses std and the mod API only.
+horizon-mod-api = { path = "../../../crates/horizon-mod-api" }

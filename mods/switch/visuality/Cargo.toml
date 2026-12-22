@@ -1,0 +1,8 @@
+[package]
+name = "mod-visuality"
+version = "0.1.2"
+edition = "2024"
+
+[dependencies]
+# The pinned SDK's API crate, in .horizon/sdk/ (any `cargo horizon-mod` command fetches it).
+horizon-mod-api = { path = "../../../crates/horizon-mod-api" }
