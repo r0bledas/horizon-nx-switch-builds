@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Resolve version & tag
         id: meta
@@ -55,10 +55,10 @@ jobs:
           ls -lh /tmp/deko3d-lib
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build Switch toolchain Docker image (cached)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: /tmp/bevy-horizon
           file: /tmp/bevy-horizon/Containerfile
@@ -68,7 +68,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Cache Cargo registry & Switch target
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             /tmp/bh-cargo-registry
@@ -128,7 +128,7 @@ jobs:
           ls -lh horizon.nro horizon.nro.sha256 release.json
 
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: horizon-switch-${{ steps.meta.outputs.tag }}
           path: |
